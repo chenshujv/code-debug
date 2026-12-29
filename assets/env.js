@@ -1,0 +1,247 @@
+/* =====================================================================
+ * code-debug · 运行时源配置 (env)
+ * ---------------------------------------------------------------------
+ * 这是整个站点唯一需要你改的地方。所有 wasm 运行时 / 整机镜像的地址
+ * 都从这里读：页面开头由 <script src="assets/env.js"> 最先加载。
+ *
+ * 三种改法，优先级从高到低：
+ *   1) 单次链接覆盖：?iso=...&py=...&region=cn|global
+ *   2) 浏览器里保存：localStorage['cd.env'] = JSON（同下面的字段）
+ *   3) 直接改本文件（最省事，改完重新上传即可）
+ * ===================================================================== */
+window.CD_ENV = (function () {
+  "use strict";
+
+  /* ---------- 1. 默认配置：把你自己的仓库/镜像填进来 ---------- */
+  var DEFAULTS = {
+    /* GitHub Release 主通道。把 chenshujv/code-debug-runtime 换成你自己的
+     * <用户>/<仓库>；文件放在 latest release 的附件里即可。支持 Range 请求。*/
+    releaseBase: "https://github.com/chenshujv/code-debug-runtime/releases/latest/download/",
+
+    /* 备用通道：蓝奏云等不支持直链/防盗链的网盘，用本站 Pages Function
+     * 代理转发（functions/dl.js，部署后在 Dashboard 里启用即可）。
+     * 形如 /dl/<你自己定义的文件名>，由 functions/dl.js 映射到真实直链。*/
+    lanzouBase: "/dl/",
+
+    /* 中运行时：Pyodide（按需下载，不占 zip 体积） */
+    pyodideVersion: "0.26.4",
+    pyodide: {
+      /* 国内：jsDelivr 的 Fastly / Gcore 节点（实测有 CORS，国内多数网络可达）
+       * 注意 npmmirror 的 files CDN 虽然快，但 python_stdlib.zip 不带
+       * Access-Control-Allow-Origin，Pyodide 会装不上标准库，所以不作默认。*/
+      cn: ["https://cdn.jsdelivr.net/pyodide/v{v}/full/",
+           "https://gcore.jsdelivr.net/pyodide/v{v}/full/",
+           "https://fastly.jsdelivr.net/pyodide/v{v}/full/"],
+      /* 海外：jsDelivr 主站，其次官方 */
+      global: ["https://cdn.jsdelivr.net/pyodide/v{v}/full/",
+               "https://cdn.pyodide.org/pyodide/v{v}/full/"]
+    },
+
+    /* 大运行时：整机 Linux（v86 + Alpine ISO），文件名写在这里 */
+    linux: {
+      images: [
+        { id: "alpine-cn",  label: "Alpine 桌面版（国内通道）", file: "alpine-desktop.iso", region: "cn" },
+        { id: "alpine-glb", label: "Alpine 桌面版（海外通道）", file: "alpine-desktop.iso", region: "global" }
+      ],
+      memoryMB: 256,     /* 内存，手机建议 128~256 */
+      vgaMB: 8,
+      bootFrom: "cdrom"  /* cdrom | hda */
+    },
+
+    /* 真 CPython 运行时：随包自带（约 14 MB，含 wasm）。删掉这个目录就自动
+     * 回落到下面的 CDN 源；想省体积也可以只留 python_stdlib.zip。*/
+    pyodideLocal: "assets/runtime/pyodide/",
+
+    /* Python 标准库：随包自带（2.3 MB）。CDN 上这个文件又慢又常挂，
+     * 自托管是唯一稳的做法；留空则回落到 indexURL 同目录。*/
+    pyodideStdlib: "assets/runtime/pyodide/python_stdlib.zip",
+
+    /* 小运行时（随包，离线可用）在 assets/runtime/ 下，不需要配置 */
+    quickjsDir: "assets/runtime/quickjs/",
+    v86Dir: "assets/runtime/v86/"
+  };
+
+  /* ---------- 2. 地区判定：自动，可被 ?region= 覆盖 ---------- */
+  function detectRegion() {
+    var lang = (navigator.language || navigator.userLanguage || "").toLowerCase();
+    var tz = "";
+    try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e) {}
+    var cnTz = /^Asia\/(Shanghai|Chongqing|Urumqi|Harbin|Kashgar|Hong_Kong|Macau|Taipei)$/i;
+    var score = 0;
+    if (cnTz.test(tz)) score += 2;
+    if (lang.indexOf("zh") === 0) score += 1;
+    if (new Date().getTimezoneOffset() === -480) score += 1;
+    return { region: score >= 2 ? "cn" : "global", source: "auto", tz: tz, lang: lang };
+  }
+
+  var det = detectRegion();
+  var region = det.region;
+  var regionSource = "auto(" + (det.tz || det.lang || "?") + ")";
+
+  /* ---------- 3. 运行时覆盖：URL 参数 + localStorage ---------- */
+  var qs = {};
+  try {
+    new URLSearchParams(location.search).forEach(function (v, k) { qs[k] = v; });
+  } catch (e) {}
+
+  if (qs.region === "cn" || qs.region === "global") { region = qs.region; regionSource = "?region="; }
+
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem("cd.env") || "{}") || {}; } catch (e) {}
+
+  function deepMerge(a, b) {
+    var out = {}, k;
+    for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) out[k] = a[k];
+    for (k in b) {
+      if (!Object.prototype.hasOwnProperty.call(b, k)) continue;
+      if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) {
+        out[k] = deepMerge(a[k], b[k]);
+      } else out[k] = b[k];
+    }
+    return out;
+  }
+
+  var CFG = deepMerge(DEFAULTS, saved);
+
+  /* 单次链接覆盖（最高优先） */
+  var OVERRIDE = {
+    releaseBase: qs.release || "",
+    lanzouBase: qs.proxy || "",
+    pyodide: qs.py || "",
+    iso: qs.iso || "",
+    image: qs.image || ""
+  };
+  if (OVERRIDE.releaseBase) CFG.releaseBase = OVERRIDE.releaseBase;
+  if (OVERRIDE.lanzouBase) CFG.lanzouBase = OVERRIDE.lanzouBase;
+
+  function join(base, path) {
+    if (!base) return path;
+    if (/^https?:|^\//i.test(path)) return path;
+    return base.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, "");
+  }
+
+  /* ---------- 4. 候选列表：按地区排序，先近后远 ---------- */
+  function ordered(cnList, glbList) {
+    var cn = (cnList || []).slice(), glb = (glbList || []).slice(), out = [], i;
+    if (region === "cn") {
+      for (i = 0; i < cn.length; i++) out.push({ id: "cn" + i, url: cn[i], tag: "cn" });
+      for (i = 0; i < glb.length; i++) out.push({ id: "glb" + i, url: glb[i], tag: "global" });
+    } else {
+      for (i = 0; i < glb.length; i++) out.push({ id: "glb" + i, url: glb[i], tag: "global" });
+      for (i = 0; i < cn.length; i++) out.push({ id: "cn" + i, url: cn[i], tag: "cn" });
+    }
+    return out;
+  }
+
+  function pyodideCandidates() {
+    var v = CFG.pyodideVersion || "0.26.4";
+    var cn = (CFG.pyodide.cn || []).map(function (u) { return u.replace("{v}", v); });
+    var glb = (CFG.pyodide.global || []).map(function (u) { return u.replace("{v}", v); });
+    if (OVERRIDE.pyodide) return [{ id: "override", url: OVERRIDE.pyodide.replace(/\/+$/, "") + "/", tag: "override" }];
+    return ordered(cn, glb);
+  }
+
+  /* 镜像：release 主通道 + lanzou 备通道，按地区排 */
+  function imageCandidates() {
+    var list = [], imgs = (CFG.linux && CFG.linux.images) || [], i, im, cn = [], glb = [];
+    if (OVERRIDE.iso || OVERRIDE.image) {
+      return [{ id: "override", label: "自定义镜像", url: OVERRIDE.iso || OVERRIDE.image, tag: "override" }];
+    }
+    for (i = 0; i < imgs.length; i++) {
+      im = imgs[i];
+      var entry = {
+        id: im.id,
+        label: im.label || im.file,
+        url: im.region === "cn" ? join(CFG.lanzouBase, im.file) : join(CFG.releaseBase, im.file),
+        tag: im.region || "global"
+      };
+      (im.region === "cn" ? cn : glb).push(entry);
+    }
+    list = ordered(cn.map(function (e) { return e.url; }), glb.map(function (e) { return e.url; }));
+    /* 重新贴回 label */
+    var byUrl = {};
+    cn.concat(glb).forEach(function (e) { byUrl[e.url] = e; });
+    return list.map(function (c) {
+      var e = byUrl[c.url] || {};
+      return { id: e.id || c.id, label: e.label || c.url, url: c.url, tag: c.tag };
+    });
+  }
+
+  /* ---------- 5. fetchFirst：按顺序试，谁先成功用谁 ---------- */
+  function fetchFirst(cands, opts) {
+    opts = opts || {};
+    var i = 0;
+    function next() {
+      if (i >= cands.length) return Promise.reject(new Error("all sources failed"));
+      var c = cands[i++];
+      var opt = { cache: opts.cache || "default" };
+      if (opts.onProgress && !opts.noStream) opt.headers = {};
+      return fetch(c.url, opt).then(function (r) {
+        if (!r.ok) throw new Error(c.url + " -> HTTP " + r.status);
+        return { url: c.url, cand: c, response: r };
+      }).catch(function (e) {
+        if (opts.onFail) opts.onFail(c, e);
+        return next();
+      });
+    }
+    return next();
+  }
+
+  /* 带进度的整包下载（镜像用）：返回 ArrayBuffer，并写入 IndexedDB 缓存 */
+  function download(urlCands, opts) {
+    opts = opts || {};
+    var i = 0;
+    function next() {
+      if (i >= urlCands.length) return Promise.reject(new Error("镜像全部源均失败"));
+      var c = urlCands[i++];
+      if (opts.onTry) opts.onTry(c);
+      return fetch(c.url).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        var total = +(r.headers.get("content-length") || 0), got = 0;
+        if (!r.body || !r.body.getReader) return r.arrayBuffer();
+        var reader = r.body.getReader(), chunks = [];
+        return (function pump() {
+          return reader.read().then(function (res) {
+            if (res.done) {
+              var buf = new Uint8Array(got), off = 0;
+              chunks.forEach(function (ch) { buf.set(ch, off); off += ch.length; });
+              return buf.buffer;
+            }
+            chunks.push(res.value); got += res.value.length;
+            if (opts.onProgress) opts.onProgress(got, total, c);
+            return pump();
+          });
+        })();
+      }).catch(function (e) {
+        if (opts.onFail) opts.onFail(c, e);
+        return next();
+      });
+    }
+    return next();
+  }
+
+  var API = {
+    version: "1.0",
+    region: region,
+    regionSource: regionSource,
+    detect: det,
+    cfg: CFG,
+    override: OVERRIDE,
+    join: join,
+    /* 把站点根相对路径变成绝对 URL（lang/ 子目录下也能用）*/
+    abs: function (p) {
+      if (!p) return "";
+      if (/^https?:/i.test(p)) return p;
+      try { return new URL(p.replace(/^\/+/, ""), location.origin + "/").href; } catch (e) { return p; }
+    },
+    pyodideCandidates: pyodideCandidates,
+    imageCandidates: imageCandidates,
+    fetchFirst: fetchFirst,
+    download: download,
+    /* 页面顶部的状态条用 */
+    state: function () {
+      return { region: region, source: regionSource, release: CFG.releaseBase, proxy: CFG.lanzouBase };
+    }
+  };
+  return API;
+})();
