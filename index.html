@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Code Debug — 45 language workbenches</title>
+<meta name="description" content="Code Debug: one static shell, 45 workbenches (19 instruction sets, 17 languages, 6 formats, 3 tools), real runtimes on demand. By chenshujv, AI-assisted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23f48120'/%3E%3Cpath d='M8 6 3 12l5 6M16 6l5 6-5 6' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/cf.css">
+<script src="assets/env.js"></script>
+<script>
+/* 自清理：下载器若在页面尾部注入水印节点，立即移除 */
+(function(){function c(){document.querySelectorAll('[data-html-page-server-download-watermark]').forEach(function(e){e.remove();});}
+if(document.readyState!=='loading')c();else document.addEventListener('DOMContentLoaded',c);
+try{new MutationObserver(c).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();
+</script>
+</head>
+<body class="cf">
+
+<header class="cf-top">
+  <div class="cf-logo"><span class="mark">C</span><span>Code Debug</span></div>
+  <nav class="cf-topnav">
+    <a class="on" href="index.html">Workbenches</a>
+    <a href="linux.html">Linux</a>
+    <a href="#terms">Terms</a>
+  </nav>
+  <div class="cf-spacer"></div>
+  <select class="cf-select" id="loc" style="height:32px" aria-label="Language"></select>
+</header>
+
+<div class="cf-layout">
+  <aside class="cf-side">
+    <div class="cf-side-title">Workspace</div>
+    <a class="cf-side-item on" href="index.html"><span class="dot"></span>Workbenches</a>
+    <a class="cf-side-item" href="linux.html"><span class="dot"></span>Linux bench</a>
+    <a class="cf-side-item" href="#terms"><span class="dot"></span>Terms</a>
+    <div class="cf-side-note" id="rgBadge">region…</div>
+    <div class="cf-side-note">Runtimes: QuickJS (bundled), CPython (bundled), v86 (on demand).</div>
+  </aside>
+
+  <main class="cf-main">
+    <div class="cf-crumb">Code Debug / Workbenches</div>
+    <h1 class="cf-h1">Language workbenches</h1>
+    <p class="cf-lead" id="subline">45 workbenches · 19 instruction sets · 17 languages · 6 formats · 3 tools</p>
+
+    <div class="cf-progress">
+      <div class="track"><i data-chunks-bar></i></div>
+      <span class="num" data-chunks-text>0/0</span>
+    </div>
+
+    <!-- 三块按到达顺序各自渲染；骨架屏先占位 -->
+    <div id="slot-hero">
+      <div class="cf-hero"><div class="cf-skel" style="height:14px;width:120px;margin-bottom:10px"></div>
+        <div class="cf-skel" style="height:20px;width:60%;margin-bottom:8px"></div>
+        <div class="cf-skel" style="height:12px;width:90%"></div></div>
+    </div>
+
+    <div id="slot-catalog">
+      <div class="cf-row" style="margin-bottom:12px"><div class="cf-skel" style="height:38px;flex:1"></div></div>
+      <div class="cf-grid">
+        <div class="cf-skel" style="height:92px"></div><div class="cf-skel" style="height:92px"></div>
+        <div class="cf-skel" style="height:92px"></div><div class="cf-skel" style="height:92px"></div>
+        <div class="cf-skel" style="height:92px"></div><div class="cf-skel" style="height:92px"></div>
+      </div>
+    </div>
+
+    <div id="slot-terms">
+      <div class="cf-card"><div class="cf-skel" style="height:14px;width:40%"></div></div>
+    </div>
+  </main>
+</div>
+
+<div class="cf-modal hide" id="modal">
+  <div class="box">
+    <h3 id="mTitle">Before you continue</h3>
+    <p id="mBody">This site is a personal study project made by <b>chenshujv</b> with AI assistance. Content is provided “as is”, without warranty; AI-generated code and text may contain errors. Nothing is uploaded or tracked.</p>
+    <p id="mBody2" style="color:#8a8a8a">By continuing you agree to these terms and to use the material for personal learning only.</p>
+    <div class="btns">
+      <button class="cf-btn" id="mClose">Close</button>
+      <button class="cf-btn pri" id="mOk">I understand</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/i18n.js"></script>
+<script src="assets/registry.js"></script>
+<script src="assets/chunks.js"></script>
+<script>
+(function(){
+  /* 三块并行取，谁先到谁先上屏 */
+  CHUNKS.loadMany([
+    { el:'#slot-hero',    src:'blocks/hero.html',    label:'hero' },
+    { el:'#slot-catalog', src:'blocks/catalog.html', label:'catalog' },
+    { el:'#slot-terms',   src:'blocks/terms.html',   label:'terms' }
+  ]);
+})();
+</script>
+</body>
+</html>
