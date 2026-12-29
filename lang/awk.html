@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>AWK — Code Debug</title>
+<meta name="description" content="Browser IDE for AWK: editor, interpreter, variables, nine-language UI. Part of Code Debug, 45 benches, by chenshujv.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23f48120'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/cf.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script type="importmap">
+{"imports":{
+  "@jitl/quickjs-wasmfile-release-sync/emscripten-module":"../assets/runtime/quickjs/variant/emscripten-module.browser.mjs",
+  "@jitl/quickjs-ffi-types":"../assets/runtime/quickjs/ffi-types/index.mjs"
+}}
+</script>
+<script src="../assets/env.js"></script>
+<script>
+/* 自清理：下载器若在页面尾部注入水印节点，立即移除 */
+(function(){function c(){document.querySelectorAll('[data-html-page-server-download-watermark]').forEach(function(e){e.remove();});}
+if(document.readyState!=='loading')c();else document.addEventListener('DOMContentLoaded',c);
+try{new MutationObserver(c).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();
+</script>
+<style>
+  html,body{height:100%;overflow:hidden}
+  body.cf-ide{display:flex;flex-direction:column;background:#f7f7f7}
+  body.cf-ide .cf-top{height:44px;flex:0 0 44px;border-bottom:1px solid #d9d9d9}
+  #app{flex:1;min-height:0;height:auto;display:flex;flex-direction:column}
+  #boot{position:fixed;inset:44px 0 0 0;background:#f7f7f7;z-index:50;padding:26px 20px;font:13px/1.6 -apple-system,"Segoe UI","PingFang SC",sans-serif;color:#4b4b4b}
+  #boot .row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  #boot .spinner{width:14px;height:14px;border:2px solid #d9d9d9;border-top-color:#f48120;border-radius:50%;animation:bspin .8s linear infinite}
+  @keyframes bspin{to{transform:rotate(360deg)}}
+  #boot ol{padding-left:18px;color:#8a8a8a;font-size:12px;line-height:1.9;margin:0}
+  #boot li.on{color:#1d1d1d;font-weight:600}
+</style>
+</head>
+<body class="cf-ide" data-lang="awk">
+
+<header class="cf-top">
+  <a class="cf-logo" href="../index.html" style="color:inherit"><span class="mark">C</span><span>Code Debug</span></a>
+  <span style="color:#d9d9d9">/</span>
+  <span style="font-size:13.5px;font-weight:600">AWK</span>
+  <div class="cf-spacer"></div>
+  <a class="cf-btn" href="../index.html" style="height:28px;line-height:26px;padding:0 10px;font-size:12px;color:inherit">All benches</a>
+</header>
+
+<div id="boot">
+  <div class="row"><div class="spinner"></div><b style="font-size:14px">正在装配工作台</b></div>
+  <ol id="bootSteps"></ol>
+</div>
+
+<div id="app"><div style="padding:24px;color:#888;font:14px system-ui">Loading AWK…</div></div>
+
+<script src="../assets/chunks.js"></script>
+<script>
+(function(){
+  var STEPS = ["界面文案", "语言清单", "深度教程", "引擎", "编辑器", "面板", "运行器", "收尾"];
+  var list = document.getElementById('bootSteps');
+  STEPS.forEach(function(l){ var li=document.createElement('li'); li.textContent=l; list.appendChild(li); });
+  var items = list.querySelectorAll('li');
+  var i = 0;
+  function mark(label){
+    items.forEach(function(li){ li.classList.remove('on'); });
+    var hit = null;
+    items.forEach(function(li){ if (li.textContent === label) hit = li; });
+    if (hit) hit.classList.add('on');
+    else if (items[i]) items[i].classList.add('on');
+    i++;
+  }
+  CHUNKS.scripts(["../assets/i18n.js", "../assets/registry.js", "../assets/deep.js", "../assets/engines/awk.js", "../assets/ide.js", "../assets/ide2.js", "../assets/ide3.js", "../assets/ide4.js"], mark).then(function(){
+    setTimeout(function(){
+      var boot = document.getElementById('boot');
+      if (boot) boot.style.display = 'none';
+    }, 120);
+  });
+})();
+</script>
+</body>
+</html>
