@@ -1,0 +1,20 @@
+<section class="cf-hero">
+  <div class="kicker">Runtimes · real engines, not toy parsers</div>
+  <h2>Write once, run on the real thing</h2>
+  <p>QuickJS(JS/TS)与 CPython 已随包自带，点开就能跑；Linux 实验台按需加载整机 wasm。镜像与运行时源在 <b>assets/env.js</b> 开头统一配置，按地区自动选国内 / 海外通道。</p>
+  <div class="cf-row">
+    <button class="cf-btn pri" onclick="document.getElementById('slot-catalog').scrollIntoView({behavior:'smooth'})">Browse workbenches</button>
+    <a class="cf-btn" href="linux.html" style="display:inline-flex;align-items:center;color:inherit">Open Linux bench</a>
+    <span class="cf-badge on" id="heroRegion">region</span>
+  </div>
+</section>
+<script>
+(function(){
+  try{
+    var b = document.getElementById('heroRegion');
+    if (b && window.CD_ENV) b.textContent = (CD_ENV.region==='cn'?'国内通道':'海外通道') + ' · ' + CD_ENV.regionSource;
+    var rb = document.getElementById('rgBadge');
+    if (rb && window.CD_ENV) rb.textContent = 'region: ' + CD_ENV.region + '（' + CD_ENV.regionSource + '）';
+  }catch(e){}
+})();
+</script>
