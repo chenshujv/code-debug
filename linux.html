@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Linux bench — Code Debug</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23f48120'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/cf.css">
+<script src="assets/env.js"></script>
+<script src="assets/chunks.js"></script>
+<style>
+  #screenWrap{background:#0b0b0b;border:1px solid var(--cf-line);border-radius:4px;overflow:hidden;position:relative;min-height:260px}
+  #screen{min-height:260px}
+  #screen canvas{width:100%!important;height:auto!important;display:block;image-rendering:pixelated}
+  #screen div{color:#c9c9c9;font:12px ui-monospace,monospace;white-space:pre;padding:12px}
+  .log{font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#4b4b4b;background:#fafafa;border:1px solid var(--cf-line2);border-radius:4px;max-height:170px;overflow:auto;white-space:pre-wrap;padding:10px 12px;margin-top:12px}
+  .log .bad{color:var(--cf-red)} .log .ok{color:var(--cf-green)} .log .warn{color:#b26a00}
+  .kv{display:grid;grid-template-columns:78px 1fr;gap:4px 12px;font-size:12px;color:var(--cf-fg2);margin-top:12px}
+  .kv b{color:var(--cf-fg);font-weight:500;word-break:break-all}
+  .bar{height:6px;background:var(--cf-line2);border-radius:3px;overflow:hidden;margin-top:12px}
+  .bar>i{display:block;height:100%;width:0;background:var(--cf-orange);transition:width .2s}
+  ol.steps{padding-left:20px;font-size:12.5px;color:#4b4b4b;line-height:1.9;margin:8px 0 0}
+  code{background:#f4f4f4;border:1px solid var(--cf-line2);border-radius:3px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body class="cf">
+
+<header class="cf-top">
+  <a class="cf-logo" href="index.html" style="color:inherit"><span class="mark">C</span><span>Code Debug</span></a>
+  <span style="color:#d9d9d9">/</span>
+  <span style="font-size:13.5px;font-weight:600">Linux bench</span>
+  <div class="cf-spacer"></div>
+  <a class="cf-btn" href="index.html" style="height:28px;line-height:26px;padding:0 10px;font-size:12px;color:inherit">All benches</a>
+</header>
+
+<div class="cf-layout">
+  <aside class="cf-side">
+    <div class="cf-side-title">Workspace</div>
+    <a class="cf-side-item" href="index.html"><span class="dot"></span>Workbenches</a>
+    <a class="cf-side-item on" href="linux.html"><span class="dot"></span>Linux bench</a>
+    <a class="cf-side-item" href="#howto"><span class="dot"></span>Setup</a>
+    <div class="cf-side-note" id="sideRegion">region…</div>
+  </aside>
+
+  <main class="cf-main">
+    <div class="cf-crumb">Code Debug / Linux bench</div>
+    <h1 class="cf-h1">Linux, in the browser</h1>
+    <p class="cf-lead">v86 把 x86 机器码译成 wasm，整机镜像在内存里跑。镜像按地区自动选源：GitHub Release 主通道、蓝奏云代理备通道，可 <code>?iso=</code> 直接指定。</p>
+
+    <section class="cf-card">
+      <div class="cf-row" style="justify-content:space-between">
+        <div>
+          <h2 style="margin:0">1 · 选镜像</h2>
+          <p style="margin:4px 0 0">镜像不进 zip（几十 MB），放在你自己的 Release / 网盘。</p>
+        </div>
+        <button class="cf-btn" id="btnReload" title="重新读取 env">↻</button>
+      </div>
+      <div class="cf-row" style="margin-top:14px">
+        <select class="cf-select" id="selImg" style="flex:1;min-width:220px"></select>
+        <select class="cf-select" id="selMem" style="width:110px"><option>128</option><option selected>256</option><option>384</option><option>512</option></select>
+        <span class="cf-badge" id="memBadge">MB</span>
+      </div>
+      <div class="cf-row" style="margin-top:12px">
+        <button class="cf-btn pri" id="btnStart">下载并启动</button>
+        <button class="cf-btn" id="btnCache">用缓存启动</button>
+        <button class="cf-btn" id="btnStop" disabled>停止</button>
+        <button class="cf-btn" id="btnClear">清缓存</button>
+        <span class="cf-badge" id="stState">未启动</span>
+      </div>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="log" id="log">就绪。</div>
+      <div class="kv" id="envKV"></div>
+    </section>
+
+    <section class="cf-card">
+      <div class="cf-row" style="justify-content:space-between">
+        <h2 style="margin:0">2 · 屏幕</h2>
+        <span style="font-size:12px;color:var(--cf-fg2)">点一下黑屏，键盘才进虚拟机</span>
+      </div>
+      <div id="screenWrap" style="margin-top:12px"><div id="screen"><div>屏幕将在启动后出现…</div><canvas style="display:none"></canvas></div></div>
+      <p style="margin-top:10px">Alpine 登录名 <code>root</code>，无密码。第一次启动要等内核解压，手机 10–60 秒。</p>
+    </section>
+
+    <section class="cf-card" id="howto">
+      <h2>3 · 没有镜像？三步</h2>
+      <ol class="steps">
+        <li>下任意一个能在 v86 里启动的 ISO（Alpine 标准 x86 ISO，60–200 MB）。</li>
+        <li>传到 GitHub：仓库 → Releases → 新建 release → 附件命名 <code>alpine-desktop.iso</code>。</li>
+        <li>把仓库名填进 <code>assets/env.js</code> 的 <code>releaseBase</code>，保存后刷新本页。</li>
+      </ol>
+      <p style="margin-top:8px">国内走蓝奏云：直链登记在 <code>functions/dl.js</code> 的 MAP，文件放蓝奏云，<code>lanzouBase</code> 保持 <code>/dl/</code>。两条通道都失败会自动换下一条，日志里能看到试了哪个。</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var IDB_NAME = "cd-linux", IDB_STORE = "img";
+  var emu = null, booted = false, v86Ready = null;
+
+  function log(msg, cls){
+    var el = $("log");
+    var line = document.createElement("div");
+    if (cls) line.className = cls;
+    line.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+    while (el.childNodes.length > 80) el.removeChild(el.firstChild);
+  }
+
+  function paintEnv(){
+    var st = CD_ENV.state();
+    $("sideRegion").textContent = "region: " + st.region + "（" + st.source + "）";
+    var kv = $("envKV"); kv.innerHTML = "";
+    [["地区", st.region + "（" + st.source + "）"], ["主通道", st.release], ["备通道", st.proxy]].forEach(function(r){
+      var a = document.createElement("span"); a.textContent = r[0];
+      var b = document.createElement("b"); b.textContent = r[1];
+      kv.appendChild(a); kv.appendChild(b);
+    });
+  }
+
+  function fillImages(){
+    var sel = $("selImg"); sel.innerHTML = "";
+    var cands = CD_ENV.imageCandidates();
+    if (!cands.length){
+      var o = document.createElement("option");
+      o.textContent = "（env 里没有配置镜像）";
+      sel.appendChild(o); return;
+    }
+    cands.forEach(function(c){
+      var o = document.createElement("option");
+      o.value = c.url; o.textContent = c.label + "  ·  " + c.tag; o.dataset.id = c.id;
+      sel.appendChild(o);
+    });
+  }
+
+  /* ---------- IndexedDB 缓存 ---------- */
+  function idb(){
+    return new Promise(function(res, rej){
+      var r = indexedDB.open(IDB_NAME, 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore(IDB_STORE); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+  }
+  function cacheGet(k){
+    return idb().then(function(db){
+      return new Promise(function(res, rej){
+        var t = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get(k);
+        t.onsuccess = function(){ res(t.result || null); };
+        t.onerror = function(){ rej(t.error); };
+      });
+    });
+  }
+  function cachePut(k, buf){
+    return idb().then(function(db){
+      return new Promise(function(res, rej){
+        var tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(buf, k);
+        tx.oncomplete = function(){ res(true); };
+        tx.onerror = function(){ rej(tx.error); };
+      });
+    });
+  }
+  function cacheClear(){
+    return idb().then(function(db){
+      return new Promise(function(res){
+        var tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = function(){ res(true); };
+      });
+    });
+  }
+
+  /* ---------- 懒加载 v86：点启动才取那 360 KB ---------- */
+  function ensureV86(){
+    if (typeof V86 !== "undefined") return Promise.resolve();
+    if (v86Ready) return v86Ready;
+    log("加载 v86 引擎（360 KB，仅首次）…");
+    v86Ready = CHUNKS.scripts([CD_ENV.cfg.v86Dir + "libv86.js"]).then(function(){
+      if (typeof V86 === "undefined") throw new Error("libv86.js 没能初始化");
+      log("v86 引擎就绪", "ok");
+    });
+    return v86Ready;
+  }
+
+  function setState(txt, cls){ var s=$("stState"); s.textContent=txt; s.className="cf-badge"+(cls?" "+cls:""); }
+  function setProg(p){ $("prog").style.width = Math.max(0, Math.min(100, p)) + "%"; }
+
+  function showScreen(){
+    var sc = $("screen");
+    if (!sc.querySelector("canvas")){
+      sc.innerHTML = "";
+      sc.appendChild(document.createElement("div"));
+      sc.appendChild(document.createElement("canvas"));
+    }
+    sc.querySelector("div").style.display = "none";
+    sc.querySelector("canvas").style.display = "block";
+  }
+
+  function boot(buffer, memMB){
+    ensureV86().then(function(){
+      stopEmu();
+      showScreen();
+      setState("启动中…", "on");
+      var opts = {
+        wasm_path: CD_ENV.cfg.v86Dir + "v86.wasm",
+        memory_size: (memMB || 256) * 1024 * 1024,
+        vga_memory_size: 8 * 1024 * 1024,
+        screen_container: $("screen"),
+        bios: { url: CD_ENV.cfg.v86Dir + "bios/seabios.bin" },
+        vga_bios: { url: CD_ENV.cfg.v86Dir + "bios/vgabios.bin" },
+        autostart: true
+      };
+      var from = CD_ENV.cfg.linux.bootFrom || "cdrom";
+      if (from === "hda") opts.hda = { buffer: buffer }; else opts.cdrom = { buffer: buffer };
+      try { emu = new V86(opts); } catch(e){ log("V86 初始化失败：" + e.message, "bad"); return; }
+      booted = true;
+      $("btnStop").disabled = false;
+      if (emu.add_listener) emu.add_listener("emulator-ready", function(){ setState("运行中", "on"); log("虚拟机已启动", "ok"); });
+      setTimeout(function(){ if (booted) setState("运行中"); }, 1500);
+      log("内存 " + memMB + " MB，引导源 " + from);
+    }).catch(function(e){ log("引擎加载失败：" + e.message, "bad"); });
+  }
+
+  function stopEmu(){
+    if (emu){ try { emu.stop(); } catch(e){} try { emu.destroy && emu.destroy(); } catch(e){} emu = null; }
+    booted = false;
+    $("btnStop").disabled = true;
+    setState("已停止");
+  }
+
+  function startWithDownload(){
+    var url = $("selImg").value;
+    if (!url){ log("先在 env 里配一个镜像地址", "bad"); return; }
+    var mem = +$("selMem").value;
+    var cands = [{ id:"pick", url:url, tag:"pick" }].concat(
+      CD_ENV.imageCandidates().filter(function(c){ return c.url !== url; })
+    );
+    $("btnStart").disabled = true; $("btnCache").disabled = true;
+    setProg(0); log("开始下载镜像（" + cands.length + " 条通道备用）…");
+    CD_ENV.download(cands, {
+      onTry: function(c){ log("尝试 " + c.tag + "：" + c.url); },
+      onProgress: function(got, total){ if (total) setProg(got / total * 100); else setProg(Math.min(95, got / 1048576)); },
+      onFail: function(c, e){ log("通道失败：" + c.url + " — " + e.message, "bad"); }
+    }).then(function(buf){
+      setProg(100);
+      log("下载完成 " + (buf.byteLength / 1048576).toFixed(1) + " MB，写入缓存", "ok");
+      cachePut(url, buf).catch(function(){});
+      boot(buf, mem);
+    }).catch(function(e){
+      log("全部通道失败：" + e.message, "bad"); setState("镜像获取失败", "bad");
+    }).then(function(){ $("btnStart").disabled = false; $("btnCache").disabled = false; });
+  }
+
+  function startFromCache(){
+    var url = $("selImg").value, mem = +$("selMem").value;
+    cacheGet(url).then(function(buf){
+      if (!buf){ log("本地没有这个镜像的缓存，先点「下载并启动」", "warn"); return; }
+      log("命中缓存 " + (buf.byteLength / 1048576).toFixed(1) + " MB", "ok");
+      boot(buf, mem);
+    }).catch(function(e){ log("读取缓存失败：" + e.message, "bad"); });
+  }
+
+  $("btnStart").onclick = startWithDownload;
+  $("btnCache").onclick = startFromCache;
+  $("btnStop").onclick = function(){ stopEmu(); log("已停止"); };
+  $("btnClear").onclick = function(){ cacheClear().then(function(){ log("缓存已清空", "ok"); }); };
+  $("btnReload").onclick = function(){ location.reload(); };
+
+  $("screenWrap").addEventListener("touchstart", function(){
+    var c = $("screen").querySelector("canvas");
+    if (c && c.focus) c.focus();
+    if (emu && emu.keyboard && emu.keyboard.receive_focus) { try { emu.keyboard.receive_focus(); } catch(e){} }
+  }, { passive:true });
+
+  paintEnv(); fillImages();
+  log("env：地区 " + CD_ENV.region + "（" + CD_ENV.regionSource + "），主通道 " + CD_ENV.cfg.releaseBase);
+  if (!/^https?:/.test(location.protocol)) log("file:// 下 wasm 与模块都取不到，请用 https 地址打开", "warn");
+})();
+</script>
+</body>
+</html>
