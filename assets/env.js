@@ -46,9 +46,10 @@ window.CD_ENV = (function () {
        * 要换源用 ?iso=<url> 覆盖：那是导航级地址，不受跨域限制。
        * 蓝奏云不在这里：它的分享页要过 JS 挑战，代理不下来，只当人工入口。 */
       images: [
-        { id: "alpine-32-dl",  label: "Alpine 3.20.3 + bash · 32 位（边缘代理 /dl/）", file: "alpine-desktop.iso", region: "cn" }
+        { id: "alpine-full-dual", label: "全功能 · 双架构 32/64 位 · gcc+python3+git 可装 · 308 MB", file: "alpine-full-dual.iso", region: "cn", memMB: 1024 },
+        { id: "alpine-32-dl",  label: "轻量 · 32 位 + bash · 只跑命令 · 37 MB", file: "alpine-desktop.iso", region: "cn", memMB: 256 }
       ],
-      memoryMB: 256,     /* 内存，手机建议 128~256 */
+      memoryMB: 1024,    /* 内存默认值：全功能镜像要 1024，轻量镜像 256 就够 */
       vgaMB: 8,
       bootFrom: "cdrom", /* cdrom | hda */
 
@@ -187,7 +188,8 @@ window.CD_ENV = (function () {
         id: im.id,
         label: im.label || im.file,
         url: im.region === "cn" ? join(CFG.lanzouBase, im.file) : join(CFG.releaseBase, im.file),
-        tag: im.region || "global"
+        tag: im.region || "global",
+        memMB: im.memMB || 0
       };
       (im.region === "cn" ? cn : glb).push(entry);
     }
@@ -197,7 +199,7 @@ window.CD_ENV = (function () {
     cn.concat(glb).forEach(function (e) { byUrl[e.url] = e; });
     return list.map(function (c) {
       var e = byUrl[c.url] || {};
-      return { id: e.id || c.id, label: e.label || c.url, url: c.url, tag: c.tag };
+      return { id: e.id || c.id, label: e.label || c.url, url: c.url, tag: c.tag, memMB: e.memMB || 0 };
     });
   }
 
