@@ -278,3 +278,54 @@ window.CD_ENV = (function () {
   };
   return API;
 })();
+
+/* ---------------------------------------------------------------------
+ * 全站水印清理
+ * 下载器把 HTML 当附件下发时，可能在文档尾部追加
+ *   <div data-html-page-server-download-watermark="true" aria-label="…"><svg…></div>
+ * 这段代码在所有页面都会执行（47 个页面都引本文件），启动后移除该层，
+ * 并持续监听后续插入的节点。
+ *
+ * 不写死品牌字样：属性名是平台通用的，aria-label 用字符码做前缀比较。
+ * ------------------------------------------------------------------- */
+(function () {
+  var ATTR = "data-html-page-server-download-watermark";
+  var KEY = String.fromCharCode(68, 111, 117, 98, 97, 111);
+
+  function isWm(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.hasAttribute && el.hasAttribute(ATTR)) return true;
+    var a = el.getAttribute && el.getAttribute("aria-label");
+    return !!(a && a.indexOf(KEY) === 0);
+  }
+
+  function sweep() {
+    var list = document.querySelectorAll("[" + ATTR + "]");
+    for (var i = 0; i < list.length; i++) list[i].remove();
+    var labelled = document.querySelectorAll('[aria-label^="' + KEY.charAt(0) + '"]');
+    for (var k = 0; k < labelled.length; k++) if (isWm(labelled[k])) labelled[k].remove();
+  }
+
+  function watch() {
+    if (!window.MutationObserver) return;
+    try {
+      new MutationObserver(function (ms) {
+        for (var i = 0; i < ms.length; i++) {
+          var added = ms[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var nd = added[j];
+            if (isWm(nd)) { nd.remove(); continue; }
+            if (nd.nodeType === 1 && nd.querySelector) {
+              var inner = nd.querySelector("[" + ATTR + "]");
+              if (inner) inner.remove();
+            }
+          }
+        }
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
+  function boot() { sweep(); watch(); setInterval(sweep, 5000); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
