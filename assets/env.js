@@ -39,13 +39,46 @@ window.CD_ENV = (function () {
 
     /* 大运行时：整机 Linux（v86 + Alpine ISO），文件名写在这里 */
     linux: {
+      /* 主通道走同源 /dl/ 代理（functions/dl.js）：GitHub 的资产地址不带
+       * Access-Control-Allow-Origin，直连 fetch 会被浏览器 CORS 拦掉，实测如此。
+       * 第二条 global 是直连备份，只在代理挂了或换部署环境时才会用上。
+       * 蓝奏云不在这里：它的分享页要过 JS 挑战，代理不下来，只当人工入口。 */
       images: [
-        { id: "alpine-cn",  label: "Alpine 桌面版（国内通道）", file: "alpine-desktop.iso", region: "cn" },
-        { id: "alpine-glb", label: "Alpine 桌面版（海外通道）", file: "alpine-desktop.iso", region: "global" }
+        { id: "alpine-32-dl",  label: "Alpine 3.20.3 + bash · 32 位（边缘代理）", file: "alpine-desktop.iso", region: "cn" },
+        { id: "alpine-32-rel", label: "Alpine 3.20.3 + bash · 32 位（GitHub 直连）", file: "alpine-desktop.iso", region: "global" }
       ],
       memoryMB: 256,     /* 内存，手机建议 128~256 */
       vgaMB: 8,
-      bootFrom: "cdrom"  /* cdrom | hda */
+      bootFrom: "cdrom", /* cdrom | hda */
+
+      /* 两个镜像，各自独立：
+       *   32 位 alpine-desktop.iso   37 MB —— v86 唯一能跑的架构，本页用这个
+       *   64 位 alpine-desktop-64.iso 49 MB —— 真机 / KVM 用，带 UEFI 引导
+       * 两者都只删掉 modloop（内核模块 squashfs，287 MB / 154 MB），
+       * 保留 ISO 自带的离线 apk 仓库（Alpine 的 rootfs 就是从这个仓库装出来的，
+       * 删了会掉进 emergency shell，这是实测结论）。 */
+      custom: {
+        arch32: {
+          file: "alpine-desktop.iso",
+          label: "32 位 i686（v86 唯一能跑的）",
+          base: "alpine-standard-3.20.3-x86.iso",
+          sizeBytes: 38858752,
+          sha256: "9ba3df58223ccd8faf06c998faab351d5e0e614e8b07f14e98e0ed096102e019",
+          bootArgs: "noapic nolapic acpi=off hostname=alpine"
+        },
+        arch64: {
+          file: "alpine-desktop-64.iso",
+          label: "64 位 x86_64（真机 / KVM）",
+          base: "alpine-standard-3.20.3-x86_64.iso",
+          sizeBytes: 51144704,
+          sha256: "40d67f0d0d213cfb1bea0f278a3cafb08d0299910d868ac5097ef954bac90601",
+          bootArgs: "hostname=alpine64"
+        },
+        kernel: "6.6.49-0-lts",
+        preinstalled: ["bash 5.2.26", "readline 8.2.10", "ncurses-libs 6.4"],
+        shell: "/bin/bash",
+        trimmed: "modloop removed, offline apk repo kept"
+      }
     },
 
     /* 真 CPython 运行时：随包自带（约 14 MB，含 wasm）。删掉这个目录就自动
