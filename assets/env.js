@@ -39,13 +39,14 @@ window.CD_ENV = (function () {
 
     /* 大运行时：整机 Linux（v86 + Alpine ISO），文件名写在这里 */
     linux: {
-      /* 主通道走同源 /dl/ 代理（functions/dl.js）：GitHub 的资产地址不带
-       * Access-Control-Allow-Origin，直连 fetch 会被浏览器 CORS 拦掉，实测如此。
-       * 第二条 global 是直连备份，只在代理挂了或换部署环境时才会用上。
+      /* 只保留同源 /dl/ 代理这一条通道（functions/dl/[[path]].js）。
+       * 原先还有一条 GitHub 直连，但 Release 资产不带 Access-Control-Allow-Origin，
+       * 直连 fetch 必然被 CORS 拦掉 —— 留着只会在控制台先刷一条红色报错再 fallback，
+       * 用户看着像故障。已删除，任何地区都直接走代理。
+       * 要换源用 ?iso=<url> 覆盖：那是导航级地址，不受跨域限制。
        * 蓝奏云不在这里：它的分享页要过 JS 挑战，代理不下来，只当人工入口。 */
       images: [
-        { id: "alpine-32-dl",  label: "Alpine 3.20.3 + bash · 32 位（边缘代理）", file: "alpine-desktop.iso", region: "cn" },
-        { id: "alpine-32-rel", label: "Alpine 3.20.3 + bash · 32 位（GitHub 直连）", file: "alpine-desktop.iso", region: "global" }
+        { id: "alpine-32-dl",  label: "Alpine 3.20.3 + bash · 32 位（边缘代理 /dl/）", file: "alpine-desktop.iso", region: "cn" }
       ],
       memoryMB: 256,     /* 内存，手机建议 128~256 */
       vgaMB: 8,
