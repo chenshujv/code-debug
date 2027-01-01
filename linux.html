@@ -46,7 +46,7 @@
   <main class="cf-main">
     <div class="cf-crumb">Code Debug / Linux bench</div>
     <h1 class="cf-h1">Linux, in the browser</h1>
-    <p class="cf-lead">v86 把 x86 机器码译成 wasm，整机镜像在内存里跑。镜像按地区自动选源：GitHub Release 主通道、蓝奏云代理备通道，可 <code>?iso=</code> 直接指定。</p>
+    <p class="cf-lead">v86 把 x86 机器码译成 wasm，整机镜像在内存里跑。镜像统一走站内 <code>/dl/</code> 代理取 —— GitHub 的资产地址没有 CORS 头，浏览器直连必被拦；要换源用 <code>?iso=</code> 指任意 URL。</p>
 
     <section class="cf-card">
       <div class="cf-row" style="justify-content:space-between">
@@ -121,7 +121,7 @@
         <br>32 位 · <code>alpine-desktop.iso</code> → <a href="https://yousonofabitch.lanzout.com/i5MZO4l6docb" target="_blank" rel="noopener">lanzout.com/i5MZO4l6docb</a> 密码 <code>b5zm</code>
         <br>64 位 · <code>alpine-desktop-64.iso</code> → <a href="https://yousonofabitch.lanzout.com/izAyS4l6dmvi" target="_blank" rel="noopener">lanzout.com/izAyS4l6dmvi</a> 密码 <code>a4ii</code>
       </p>
-      <p style="margin-top:6px;color:var(--cf-fg2);font-size:13px">自动通道走站内 <code>/dl/</code> 代理：GitHub 的资产地址不带 CORS 头，浏览器直连会被拦，必须由 <code>functions/dl.js</code> 同源代取。蓝奏云只能人工下 —— 它的分享页要跑一段 JS 挑战才吐直链，边缘函数代理不下来（只会拿回一页 HTML）。</p>
+      <p style="margin-top:6px;color:var(--cf-fg2);font-size:13px">自动通道走站内 <code>/dl/</code> 代理：GitHub 的资产地址不带 CORS 头，浏览器直连会被拦，必须由 <code>functions/dl/[[path]].js</code> 同源代取（文件名必须带 <code>[[path]]</code>，否则只匹配 <code>/dl</code> 本身、子路径全掉回首页）。蓝奏云只能人工下 —— 它的分享页要跑一段 JS 挑战才吐直链，边缘函数代理不下来（只会拿回一页 HTML）。</p>
       <p style="margin-top:10px"><b>两个都删了 <code>modloop-lts</code>：</b>32 位那份 125 MB、64 位那份 154 MB，都是内核模块 squashfs（网卡、NVMe、ext4 驱动在里面）。删掉省下的就是体积，代价是真机上没有额外内核模块，纯做 shell/命令实验不受影响。要完整模块的用 <code>alpine-dual.iso</code>（348 MB），但别在本页整份下载。</p>
       <p style="margin-top:6px"><b>为什么反而保留了 ISO 自带的 apk 仓库（<code>/apks</code>，约 15 MB）：</b>踩过一次坑 —— 把仓库一起删了之后，v86 里启动直接掉进 <code>/sbin/init not found in new root. Launching emergency recovery shell</code>，因为 Alpine 的 diskless rootfs 就是开机时 <code>apk add</code> 从介质里的仓库装出来的，仓库不在就没有 rootfs。所以这条不能砍，砍了省 15 MB、换来一个起不来的镜像。</p>
       <p style="margin-top:6px"><b>为什么 32 位那套要带 <code>noapic nolapic acpi=off</code>：</b>v86 的 APIC/ACPI 仿真不全，不带这三个内核会 panic（<code>Attempted to kill the idle task!</code>）。64 位那套默认 entry 不带，另给一个 <code>linux-safe</code> 入口备用。</p>
@@ -134,9 +134,9 @@
       <ol class="steps">
         <li>用本项目定制好的 <code>alpine-desktop.iso</code>（38 MB，32 位，sha256 见上）传 Release 或网盘，文件名保持不动；真机用的 <code>alpine-desktop-64.iso</code>（49 MB）另传一份。要完整内核模块还有 <code>alpine-dual.iso</code>（348 MB），但别在本页整份下载。</li>
         <li>传到 GitHub：仓库 → Releases → 新建 release → 附件文件名与 <code>assets/env.js</code> 里 <code>file</code> 一致。</li>
-        <li>把仓库名填进 <code>assets/env.js</code> 的 <code>releaseBase</code>，保存后刷新本页。</li>
+        <li><code>assets/env.js</code> 顶部的 <code>releaseBase</code> 只作记录；真正取文件走 <code>/dl/</code>，映射在 <code>functions/dl/[[path]].js</code> 的 <code>MAP</code> 里。</li>
       </ol>
-      <p style="margin-top:8px">国内走蓝奏云：直链登记在 <code>functions/dl.js</code> 的 MAP，文件放蓝奏云，<code>lanzouBase</code> 保持 <code>/dl/</code>。两条通道都失败会自动换下一条，日志里能看到试了哪个。</p>
+      <p style="margin-top:8px">换镜像只改一处：<code>functions/dl/[[path]].js</code> 里的 <code>MAP</code>，键是页面请求的名字（<code>alpine-desktop.iso</code>），值是真实直链，Range 会原样透传给上游。蓝奏云不能进 MAP —— 分享页要过 JS 挑战，边缘函数只会拿回一页 HTML，所以它只做人工下载入口。</p>
       <p style="margin-top:8px">想换别的镜像也能跑：任何 32 位 x86 的 Alpine ISO 都行，但没加 apkovl 的就是 busybox ash；用 <code>?iso=</code> 可以直接指定任意 URL。</p>
     </section>
   </main>
@@ -344,7 +344,7 @@
   }, { passive:true });
 
   paintEnv(); fillImages();
-  log("env：地区 " + CD_ENV.region + "（" + CD_ENV.regionSource + "），主通道 " + CD_ENV.cfg.releaseBase);
+  log("env：地区 " + CD_ENV.region + "（" + CD_ENV.regionSource + "），镜像通道 " + CD_ENV.cfg.lanzouBase);
   if (!/^https?:/.test(location.protocol)) log("file:// 下 wasm 与模块都取不到，请用 https 地址打开", "warn");
 })();
 </script>
