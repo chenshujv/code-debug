@@ -70,6 +70,29 @@
         <input type="file" id="isoFile" accept=".iso,application/x-iso9660-image" style="display:none">
         <span class="cf-badge" id="stState">未启动</span>
       </div>
+      <div class="cf-row" style="margin-top:10px">
+        <button class="cf-btn" id="btnManual">手动下载镜像</button>
+        <span style="font-size:12px;color:var(--cf-fg2)">蓝奏云 · 需密码 · 下完用「选本地 ISO」加载</span>
+      </div>
+      <div id="manualBox" style="display:none;margin-top:10px">
+        <div class="cf-tile" style="margin-bottom:8px">
+          <b>32 位 · alpine-desktop.iso</b>
+          <span style="font-size:12px;color:var(--cf-fg2)">38,858,752 B</span>
+          <div style="margin-top:6px;font-size:13px">
+            <a href="https://yousonofabitch.lanzout.com/i5MZO4l6docb" target="_blank" rel="noopener">lanzout.com/i5MZO4l6docb</a>
+            · 密码 <code>b5zm</code>
+          </div>
+        </div>
+        <div class="cf-tile">
+          <b>64 位 · alpine-desktop-64.iso</b>
+          <span style="font-size:12px;color:var(--cf-fg2)">51,144,704 B</span>
+          <div style="margin-top:6px;font-size:13px">
+            <a href="https://yousonofabitch.lanzout.com/izAyS4l6dmvi" target="_blank" rel="noopener">lanzout.com/izAyS4l6dmvi</a>
+            · 密码 <code>a4ii</code>
+          </div>
+        </div>
+        <p style="margin:8px 0 0;font-size:12px;color:var(--cf-fg2)">蓝奏云的直链要先在浏览器里跑一段 JS 挑战才吐出来，代理取不到，所以这里只能手动。下载完回到本页点「选本地 ISO」，文件直接读进内存启动，不再走网络。</p>
+      </div>
       <div class="bar"><i id="prog"></i></div>
       <div class="log" id="log">就绪。</div>
       <div class="kv" id="envKV"></div>
@@ -306,6 +329,12 @@
   };
   $("btnStop").onclick = function(){ stopEmu(); log("已停止"); };
   $("btnClear").onclick = function(){ cacheClear().then(function(){ log("缓存已清空", "ok"); }); };
+  $("btnManual").onclick = function(){
+    var box = $("manualBox");
+    var open = box.style.display !== "none";
+    box.style.display = open ? "none" : "block";
+    this.classList.toggle("pri", !open);
+  };
   $("btnReload").onclick = function(){ location.reload(); };
 
   $("screenWrap").addEventListener("touchstart", function(){
