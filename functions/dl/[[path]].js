@@ -19,7 +19,9 @@ const MAP = {
   "alpine-desktop.iso":
     "https://github.com/chenshujv/code-debug-runtime/releases/latest/download/alpine-desktop.iso",
   "alpine-desktop-64.iso":
-    "https://github.com/chenshujv/code-debug-runtime/releases/latest/download/alpine-desktop-64.iso"
+    "https://github.com/chenshujv/code-debug-runtime/releases/latest/download/alpine-desktop-64.iso",
+  "alpine-full-dual.iso":
+    "https://github.com/chenshujv/code-debug-runtime/releases/latest/download/alpine-full-dual.iso"
 };
 
 const UA =
