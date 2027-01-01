@@ -52,13 +52,13 @@
       <div class="cf-row" style="justify-content:space-between">
         <div>
           <h2 style="margin:0">1 · 选镜像</h2>
-          <p style="margin:4px 0 0">镜像不进 zip（几十 MB），放在你自己的 Release / 网盘。</p>
+          <p style="margin:4px 0 0">镜像不进 zip，放在 Release / 网盘。全功能那份 308 MB，会整份读进内存；只想跑几条命令就用 37 MB 的那份。</p>
         </div>
         <button class="cf-btn" id="btnReload" title="重新读取 env">↻</button>
       </div>
       <div class="cf-row" style="margin-top:14px">
         <select class="cf-select" id="selImg" style="flex:1;min-width:220px"></select>
-        <select class="cf-select" id="selMem" style="width:110px"><option>128</option><option selected>256</option><option>384</option><option>512</option></select>
+        <select class="cf-select" id="selMem" style="width:110px"><option>128</option><option>256</option><option>384</option><option>512</option><option selected>1024</option><option>1536</option></select>
         <span class="cf-badge" id="memBadge">MB</span>
       </div>
       <div class="cf-row" style="margin-top:12px">
@@ -76,7 +76,15 @@
       </div>
       <div id="manualBox" style="display:none;margin-top:10px">
         <div class="cf-tile" style="margin-bottom:8px">
-          <b>32 位 · alpine-desktop.iso</b>
+          <b>全功能 · alpine-full-dual.iso（32 位 + 64 位同一个文件）</b>
+          <span style="font-size:12px;color:var(--cf-fg2)">323,088,384 B</span>
+          <div style="margin-top:6px;font-size:13px">
+            <a href="https://github.com/chenshujv/code-debug-runtime/releases/latest/download/alpine-full-dual.iso" target="_blank" rel="noopener">GitHub Release 直下</a>
+            · 下完点「选本地 ISO」，内存选 1024
+          </div>
+        </div>
+        <div class="cf-tile" style="margin-bottom:8px">
+          <b>32 位轻量 · alpine-desktop.iso</b>
           <span style="font-size:12px;color:var(--cf-fg2)">38,858,752 B</span>
           <div style="margin-top:6px;font-size:13px">
             <a href="https://yousonofabitch.lanzout.com/i5MZO4l6docb" target="_blank" rel="noopener">lanzout.com/i5MZO4l6docb</a>
@@ -105,12 +113,16 @@
       </div>
       <div id="screenWrap" style="margin-top:12px"><div id="screen"><div>屏幕将在启动后出现…</div><canvas style="display:none"></canvas></div></div>
       <p style="margin-top:10px">Alpine 登录名 <code>root</code>，无密码。第一次启动要等内核解压，手机 10–60 秒。</p>
-      <p style="margin-top:6px">本页默认镜像已是定制版：登录后提示符是 <code>alpine:~#</code>，底下是 <b>bash 5.2</b> 而不是 busybox 的 ash —— 补全、历史、<code>[[ ]]</code>、数组、<code>pushd</code> 这些都能用。本页用的是 32 位那份（v86 只能跑 32 位），64 位真机版是另一个文件 <code>alpine-desktop-64.iso</code>。</p>
+      <p style="margin-top:6px">本页默认镜像已是定制版：登录后提示符是 <code>alpine:~#</code>，底下是 <b>bash 5.2</b> 而不是 busybox 的 ash —— 补全、历史、<code>[[ ]]</code>、数组、<code>pushd</code> 这些都能用。v86 只能跑 32 位，所以网页里用的永远是 32 位这一侧；全功能镜像里两套都有，64 位那侧要用 QEMU 或真机启动。</p>
     </section>
 
     <section class="cf-card" id="custom">
-      <h2 style="margin:0">两个镜像，各管一头</h2>
-      <p style="margin:6px 0 0">双架构塞进一个 ISO 时，两套内核+initramfs 加两套引导项共 71 MB；再往下压只能砍东西，而砍错一处系统就进不了。所以拆成两个文件，谁需要哪个下哪个：</p>
+      <h2 style="margin:0">一个 ISO，两套系统</h2>
+      <p style="margin:6px 0 0">全功能镜像把 32 位和 64 位装进同一个 ISO：两套内核、两套 initramfs、两套 apk 仓库并排放在盘里，开机菜单两项，10 秒不按默认进 32 位。老的两个轻量镜像保留着 —— 只想跑几条命令时不必下 308 MB：</p>
+      <div class="cf-grid" style="margin-top:12px">
+        <div class="cf-tile"><b>alpine-full-dual.iso · 双架构全功能</b><div class="cf-dim">323,088,384 B</div><div class="cf-dim">i686 + x86_64 · 187 个离线开发包（gcc / g++ / python3 / git / make / vim …）· 需 1024 MB 内存</div></div>
+        <div class="cf-tile"><b>怎么装开发包</b><div class="cf-dim">apk add --allow-untrusted --repository /media/cdrom/devpkgs gcc python3 git</div><div class="cf-dim">路径不带到 /x86，apk 自己按架构选子目录</div></div>
+      </div>
       <div class="cf-grid" style="margin-top:12px">
         <div class="cf-tile"><b>alpine-desktop.iso · 32 位</b><div class="cf-dim">38,858,752 B · sha256 9ba3df58…2e019</div><div class="cf-dim">i686 · v86 唯一能跑的 · 本页整份下载进内存的就是它</div></div>
         <div class="cf-tile"><b>alpine-desktop-64.iso · 64 位</b><div class="cf-dim">51,144,704 B · sha256 40d67f0d…c90601</div><div class="cf-dim">x86_64 · 带 UEFI 引导 · 给真机 / KVM，v86 用不上</div></div>
@@ -132,7 +144,7 @@
     <section class="cf-card" id="howto">
       <h2>3 · 镜像从哪来</h2>
       <ol class="steps">
-        <li>用本项目定制好的 <code>alpine-desktop.iso</code>（38 MB，32 位，sha256 见上）传 Release 或网盘，文件名保持不动；真机用的 <code>alpine-desktop-64.iso</code>（49 MB）另传一份。要完整内核模块还有 <code>alpine-dual.iso</code>（348 MB），但别在本页整份下载。</li>
+        <li>三个镜像都传 Release，<b>文件名要和 <code>assets/env.js</code> 里的 <code>file</code> 完全一致</b>：全功能 <code>alpine-full-dual.iso</code>（323,088,384 B，32 位 + 64 位同一个文件）、轻量 <code>alpine-desktop.iso</code>（38,858,752 B，32 位）、<code>alpine-desktop-64.iso</code>（51,144,704 B，64 位真机用）。</li>
         <li>传到 GitHub：仓库 → Releases → 新建 release → 附件文件名与 <code>assets/env.js</code> 里 <code>file</code> 一致。</li>
         <li><code>assets/env.js</code> 顶部的 <code>releaseBase</code> 只作记录；真正取文件走 <code>/dl/</code>，映射在 <code>functions/dl/[[path]].js</code> 的 <code>MAP</code> 里。</li>
       </ol>
@@ -180,7 +192,7 @@
     }
     cands.forEach(function(c){
       var o = document.createElement("option");
-      o.value = c.url; o.textContent = c.label + "  ·  " + c.tag; o.dataset.id = c.id;
+      o.value = c.url; o.textContent = c.label + "  ·  " + c.tag; o.dataset.id = c.id; o.dataset.mem = c.memMB || "";
       sel.appendChild(o);
     });
   }
@@ -290,6 +302,7 @@
     );
     $("btnStart").disabled = true; $("btnCache").disabled = true;
     setProg(0); log("开始下载镜像（" + cands.length + " 条通道备用）…");
+    if (/alpine-full-dual/.test(url)) log("这份是全功能镜像 308 MB：整份读进内存后还要再存一份 IndexedDB 缓存，手机建议 4 GB 内存以上、Wi-Fi 环境。只想验证 shell 的话换 37 MB 那份。", "warn");
     CD_ENV.download(cands, {
       onTry: function(c){ log("尝试 " + c.tag + "：" + c.url); },
       onProgress: function(got, total){ if (total) setProg(got / total * 100); else setProg(Math.min(95, got / 1048576)); },
@@ -297,7 +310,8 @@
     }).then(function(buf){
       setProg(100);
       log("下载完成 " + (buf.byteLength / 1048576).toFixed(1) + " MB，写入缓存", "ok");
-      cachePut(url, buf).catch(function(){});
+      if (buf.byteLength < 120 * 1048576) cachePut(url, buf).catch(function(){});
+      else log("镜像太大（" + (buf.byteLength / 1048576).toFixed(0) + " MB），不写 IndexedDB 缓存；下次启动用「选本地 ISO」加载，别重复下载。", "warn");
       boot(buf, mem);
     }).catch(function(e){
       log("全部通道失败：" + e.message, "bad"); setState("镜像获取失败", "bad");
@@ -312,6 +326,13 @@
       boot(buf, mem);
     }).catch(function(e){ log("读取缓存失败：" + e.message, "bad"); });
   }
+
+  function applyMem(){
+    var op = $("selImg").selectedOptions && $("selImg").selectedOptions[0];
+    var m = op && op.dataset ? +(op.dataset.mem || 0) : 0;
+    if (m) $("selMem").value = String(m);
+  }
+  $("selImg").onchange = applyMem;
 
   $("btnStart").onclick = startWithDownload;
   $("btnCache").onclick = startFromCache;
@@ -343,7 +364,7 @@
     if (emu && emu.keyboard && emu.keyboard.receive_focus) { try { emu.keyboard.receive_focus(); } catch(e){} }
   }, { passive:true });
 
-  paintEnv(); fillImages();
+  paintEnv(); fillImages(); applyMem();
   log("env：地区 " + CD_ENV.region + "（" + CD_ENV.regionSource + "），镜像通道 " + CD_ENV.cfg.lanzouBase);
   if (!/^https?:/.test(location.protocol)) log("file:// 下 wasm 与模块都取不到，请用 https 地址打开", "warn");
 })();
